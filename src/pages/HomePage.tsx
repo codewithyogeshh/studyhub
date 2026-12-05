@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Code2, Brain, GraduationCap, Languages, ArrowRight, Sparkles, Flame, BookOpen, CheckCircle2, Bell, BellOff } from 'lucide-react'
 import { getProgress, recordVisit, type Progress } from '../lib/progress'
-import { getSyncCode, setSyncCode, pushProgress, pullProgress, pushProgressAuth, pullProgressAuth } from '../lib/sync'
+import { getSyncCode, setSyncCode, pushProgress, pullProgress, pushProgressAuth, syncProgressAuth, syncProgressCode } from '../lib/sync'
 import { useFreebuffUser, SignInWithFreebuff, SignOutButton } from '@freebuff/auth/react'
 
 type Reminder = { enabled: boolean; time: string; lastNotified: string }
@@ -33,15 +33,25 @@ export default function HomePage() {
     pullProgress(code).then(p => { if (p) setProgress(p) }).catch(() => {})
   }, [user])
 
+  // Auto-sync when signed in
   useEffect(() => {
     if (!user) return
-    pullProgressAuth().then(p => { if (p) setProgress(p) }).catch(() => {})
+    syncProgressAuth().then(() => setProgress(getProgress())).catch(() => {})
   }, [user])
   useEffect(() => {
     if (!user) return
     const t = setTimeout(() => { pushProgressAuth().catch(() => {}) }, 1500)
     return () => clearTimeout(t)
   }, [progress, user])
+  // Reconcile on reconnect
+  useEffect(() => {
+    const handler = () => {
+      if (user) syncProgressAuth().then(() => setProgress(getProgress())).catch(() => {})
+      else { const code = getSyncCode(); if (code) syncProgressCode(code).then(() => setProgress(getProgress())).catch(() => {}) }
+    }
+    window.addEventListener('online', handler)
+    return () => window.removeEventListener('online', handler)
+  }, [user])
   useEffect(() => { localStorage.setItem(REMINDER_KEY, JSON.stringify(reminder)) }, [reminder])
 
   const toggleReminder = async () => {

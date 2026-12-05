@@ -58,3 +58,15 @@ export function recordEnglishMessage() {
   p.englishMessages += 1
   saveProgress(p)
 }
+
+export function mergeProgress(a: Progress, b: Progress): Progress {
+  return {
+    streak: Math.max(a.streak || 0, b.streak || 0),
+    lastVisit: a.lastVisit > b.lastVisit ? a.lastVisit : b.lastVisit,
+    lessons: Array.from(new Set([...(a.lessons || []), ...(b.lessons || [])])),
+    aptitudeAnswered: Math.max(a.aptitudeAnswered || 0, b.aptitudeAnswered || 0),
+    aptitudeCorrect: Math.max(a.aptitudeCorrect || 0, b.aptitudeCorrect || 0),
+    dsaSolved: Array.from(new Set([...(a.dsaSolved || []), ...(b.dsaSolved || [])])),
+    englishMessages: Math.max(a.englishMessages || 0, b.englishMessages || 0),
+  }
+}
