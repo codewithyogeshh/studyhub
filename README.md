@@ -1,0 +1,3 @@
+# StudyHub
+
+A simple, beginner-friendly study web app...
