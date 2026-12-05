@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Routes, Route, NavLink } from 'react-router-dom'
 import { Home, GraduationCap, Code2, Brain, Languages, Sparkles, Menu, X, Sun, Moon, Timer } from 'lucide-react'
 import { useTheme } from './ThemeContext'
@@ -8,6 +8,24 @@ import AptitudePage from './pages/AptitudePage'
 import DsaPage from './pages/DsaPage'
 import EnglishPage from './pages/EnglishPage'
 import FocusPage from './pages/FocusPage'
+
+class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
+  constructor(props: any) { super(props); this.state = { error: null } }
+  static getDerivedStateFromError(error: Error) { return { error } }
+  componentDidCatch(error: Error) { console.error('App crashed:', error) }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="p-6 m-4 rounded-2xl border border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300">
+          <h2 className="font-bold mb-2">Something went wrong</h2>
+          <pre className="text-xs whitespace-pre-wrap break-all">{String(this.state.error?.message || this.state.error)}</pre>
+          <button onClick={() => location.reload()} className="mt-3 px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm">Reload</button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
 
 const nav = [
   { to: '/', label: 'Home', icon: Home },
@@ -44,7 +62,7 @@ export default function App() {
         if (`${hh}:${mm}` !== s.time) return
         const today = now.toISOString().slice(0, 10)
         if (s.lastNotified === today) return
-        new Notification('StudyHub', { body: 'Time to study! Keep your streak going. 🔥', icon: '/icon-192.png' })
+        new Notification('StudyHub', { body: 'Time to study! Keep your streak going. 🔥', icon: '/favicon.svg' })
         s.lastNotified = today
         localStorage.setItem('studyhub_reminder', JSON.stringify(s))
       } catch {}
@@ -54,6 +72,7 @@ export default function App() {
     return () => clearInterval(id)
   }, [])
   return (
+    <ErrorBoundary>
     <div className="flex h-full">
       <aside className="hidden md:flex w-64 shrink-0 border-r border-gray-200 dark:border-white/10 bg-white dark:bg-[#0d1220] flex-col">
         <div className="px-5 py-6 flex items-center gap-3">
@@ -160,5 +179,6 @@ export default function App() {
         </Routes>
       </main>
     </div>
+    </ErrorBoundary>
   )
 }
