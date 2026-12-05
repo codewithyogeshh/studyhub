@@ -17,6 +17,23 @@ jobs:
       - run: npm run build
       - name: Add Android platform (if missing)
         run: if [ ! -d android ]; then npx cap add android; fi
+      - name: Prepare launcher icons and splash screen
+        run: |
+          mkdir -p resources
+          curl -fsSL -o resources/icon-source.jpg "https://www.codebuff.com/api/v1/generate-image/f5ee3fb9-13cf-4c68-a5a6-3f994b50d5bb.jpg"
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          from PIL import Image
+          icon = Image.open('resources/icon-source.jpg').convert('RGBA')
+          icon = icon.resize((1024, 1024), Image.LANCZOS)
+          icon.save('resources/icon.png')
+          size = 1024
+          splash = Image.new('RGB', (size, size), (30, 41, 59))
+          ic = icon.convert('RGBA').resize((size // 2, size // 2), Image.LANCZOS)
+          splash.paste(ic, ((size - ic.width) // 2, (size - ic.height) // 2), ic)
+          splash.save('resources/splash.png')
+          PY
+          npx capacitor-assets generate
       - run: npx cap sync android
       - uses: actions/setup-java@v4
         with:
