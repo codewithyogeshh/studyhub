@@ -2,6 +2,7 @@
 // always answers "what should I study today?".
 import { allLanguages } from './languages-all'
 import { grammarGroups } from './grammar'
+import { dsaProblems } from './dsa'
 
 export type PlanLesson = { lang: string; topic: string; title: string }
 
@@ -12,6 +13,7 @@ export type DayPlan = {
   minutes: number
   lessons: PlanLesson[]
   grammar: string[]
+  dsa?: string[]
   aptitude?: string
   passage?: string
   trick?: string
@@ -298,6 +300,8 @@ const basePlan: DayPlan[] = [
 // 3 lessons and 3 grammar rules per day (plus aptitude, listening and a trick).
 const LESSONS_PER_DAY = 3
 const GRAMMAR_PER_DAY = 3
+// Two DSA problems a day, so programming theory always comes with practice.
+const DSA_PER_DAY = 2
 // More material needs more time, so every day gets extra minutes.
 const EXTRA_MINUTES = 15
 
@@ -318,6 +322,7 @@ const allGrammarIds = grammarGroups.flatMap(g => g.lessons.map(l => l.id))
 const usedLessons = new Set(basePlan.flatMap(d => d.lessons.map(lessonKey)))
 const lessonCursor = new Map<string, number>()
 let grammarCursor = 0
+let dsaCursor = 0
 
 export const studyPlan: DayPlan[] = basePlan.map(day => {
   const lessons = [...day.lessons]
@@ -342,7 +347,14 @@ export const studyPlan: DayPlan[] = basePlan.map(day => {
     grammar.push(id)
   }
 
-  return { ...day, lessons, grammar, minutes: day.minutes + EXTRA_MINUTES }
+  // DSA problems walk through the whole list in order and start again once they
+  // run out, which spaces the repeats a full fortnight apart.
+  const dsa: string[] = []
+  while (dsa.length < DSA_PER_DAY && dsaProblems.length) {
+    dsa.push(dsaProblems[dsaCursor++ % dsaProblems.length].id)
+  }
+
+  return { ...day, lessons, grammar, dsa, minutes: day.minutes + EXTRA_MINUTES }
 })
 
 const DAY_MS = 86400000
