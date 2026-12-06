@@ -1,5 +1,15 @@
 export type CategoryStat = { correct: number; total: number }
 
+// A note the learner writes down. `deleted` is a tombstone: it travels with the
+// synced data so a note deleted on one device does not come back from another.
+export type Note = {
+  id: string
+  title: string
+  text: string
+  updatedAt: number
+  deleted?: boolean
+}
+
 export type Progress = {
   streak: number
   lastVisit: string
@@ -11,6 +21,7 @@ export type Progress = {
   dsaSolved: string[]
   englishMessages: number
   grammarDone: string[]
+  notes: Note[]
 }
 
 const KEY = 'studyhub_progress'
@@ -28,6 +39,7 @@ const empty = (): Progress => ({
   dsaSolved: [],
   englishMessages: 0,
   grammarDone: [],
+  notes: [],
 })
 
 export function getProgress(): Progress {
@@ -47,6 +59,17 @@ export function getProgress(): Progress {
         dsaSolved: Array.isArray(p.dsaSolved) ? p.dsaSolved : [],
         englishMessages: Number(p.englishMessages) || 0,
         grammarDone: Array.isArray(p.grammarDone) ? p.grammarDone : [],
+        notes: Array.isArray(p.notes)
+          ? p.notes
+              .filter((n: any) => n && typeof n.id === 'string')
+              .map((n: any) => ({
+                id: String(n.id),
+                title: typeof n.title === 'string' ? n.title : '',
+                text: typeof n.text === 'string' ? n.text : '',
+                updatedAt: Number(n.updatedAt) || 0,
+                deleted: n.deleted === true,
+              }))
+          : [],
       }
     }
   } catch {}
@@ -112,7 +135,6 @@ export function unmarkDsa(id: string) {
   const p = getProgress()
   if (p.dsaSolved.includes(id)) { p.dsaSolved = p.dsaSolved.filter(d => d !== id); saveProgress(p) }
 }
-
 export function recordEnglishMessage() {
   const p = getProgress()
   p.englishMessages += 1
@@ -128,6 +150,13 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
       correct: Math.max(current.correct, val.correct),
     }
   }
+  // Notes are merged by id: the most recently edited copy wins, and a delete
+  // on either side wins over an older edit.
+  const noteById = new Map<string, Note>()
+  for (const n of [...(a.notes || []), ...(b.notes || [])]) {
+    const current = noteById.get(n.id)
+    if (!current || (n.updatedAt || 0) >= (current.updatedAt || 0)) noteById.set(n.id, n)
+  }
   return {
     streak: Math.max(a.streak || 0, b.streak || 0),
     lastVisit: a.lastVisit > b.lastVisit ? a.lastVisit : b.lastVisit,
@@ -139,5 +168,6 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     dsaSolved: Array.from(new Set([...(a.dsaSolved || []), ...(b.dsaSolved || [])])),
     englishMessages: Math.max(a.englishMessages || 0, b.englishMessages || 0),
     grammarDone: Array.from(new Set([...(a.grammarDone || []), ...(b.grammarDone || [])])),
+    notes: Array.from(noteById.values()),
   }
 }

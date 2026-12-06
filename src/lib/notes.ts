@@ -1,55 +1,65 @@
-export type Note = {
-  id: string
-  title: string
-  text: string
-  updatedAt: number
-}
+import { getProgress, saveProgress, type Note } from './progress'
 
-const KEY = 'studyhub_notes'
+export type { Note }
 
-const read = (): Note[] => {
+// Notes used to live under their own key. They now live inside the synced
+// progress data, so copy any old ones across once and drop the old key.
+const LEGACY_KEY = 'studyhub_notes'
+
+function migrateLegacy() {
   try {
-    const raw = localStorage.getItem(KEY)
-    const list = raw ? JSON.parse(raw) : []
-    if (!Array.isArray(list)) return []
-    return list
-      .filter((n: any) => n && typeof n.id === 'string')
-      .map((n: any) => ({
-        id: String(n.id),
-        title: typeof n.title === 'string' ? n.title : '',
-        text: typeof n.text === 'string' ? n.text : '',
-        updatedAt: Number(n.updatedAt) || 0,
-      }))
-      .sort((a, b) => b.updatedAt - a.updatedAt)
-  } catch {
-    return []
-  }
+    const raw = localStorage.getItem(LEGACY_KEY)
+    if (!raw) return
+    const list = JSON.parse(raw)
+    if (Array.isArray(list) && list.length) {
+      const p = getProgress()
+      const known = new Set(p.notes.map(n => n.id))
+      for (const n of list) {
+        if (!n || typeof n.id !== 'string' || known.has(n.id)) continue
+        p.notes.push({
+          id: String(n.id),
+          title: typeof n.title === 'string' ? n.title : '',
+          text: typeof n.text === 'string' ? n.text : '',
+          updatedAt: Number(n.updatedAt) || Date.now(),
+        })
+      }
+      saveProgress(p)
+    }
+    localStorage.removeItem(LEGACY_KEY)
+  } catch {}
 }
-
-const write = (notes: Note[]) => localStorage.setItem(KEY, JSON.stringify(notes))
 
 export const newNoteId = () => `n${Date.now()}${Math.floor(Math.random() * 1000)}`
 
 export function getNotes(): Note[] {
-  return read()
+  migrateLegacy()
+  return getProgress().notes
+    .filter(n => !n.deleted)
+    .sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
 export function getNote(id: string): Note | undefined {
-  return read().find(n => n.id === id)
+  return getNotes().find(n => n.id === id)
 }
 
 export function saveNote(note: Note): Note[] {
-  const notes = read()
-  const saved: Note = { ...note, updatedAt: Date.now() }
-  const at = notes.findIndex(n => n.id === saved.id)
-  if (at >= 0) notes[at] = saved
-  else notes.unshift(saved)
-  write(notes)
-  return read()
+  const p = getProgress()
+  const saved: Note = { ...note, updatedAt: Date.now(), deleted: false }
+  const at = p.notes.findIndex(n => n.id === saved.id)
+  if (at >= 0) p.notes[at] = saved
+  else p.notes.push(saved)
+  saveProgress(p)
+  return getNotes()
 }
 
 export function deleteNote(id: string): Note[] {
-  const notes = read().filter(n => n.id !== id)
-  write(notes)
-  return notes
+  const p = getProgress()
+  const at = p.notes.findIndex(n => n.id === id)
+  if (at >= 0) {
+    // Keep a tombstone instead of dropping the note, so the delete reaches the
+    // other devices through the same merge and the note cannot come back.
+    p.notes[at] = { ...p.notes[at], deleted: true, updatedAt: Date.now() }
+    saveProgress(p)
+  }
+  return getNotes()
 }
