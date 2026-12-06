@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Routes, Route, NavLink, useNavigate } from 'react-router-dom'
-import { Home, GraduationCap, Code2, Brain, Languages, Sparkles, Menu, X, Sun, Moon, Timer, TrendingUp } from 'lucide-react'
+import { Home, GraduationCap, Code2, Brain, Languages, Sparkles, Menu, X, Sun, Moon, Timer, TrendingUp, Lightbulb } from 'lucide-react'
 import { useTheme } from './ThemeContext'
 import HomePage from './pages/HomePage'
 import LearnPage from './pages/LearnPage'
@@ -9,6 +9,7 @@ import DsaPage from './pages/DsaPage'
 import EnglishPage from './pages/EnglishPage'
 import FocusPage from './pages/FocusPage'
 import ProgressPage from './pages/ProgressPage'
+import TipsPage from './pages/TipsPage'
 import UpdatePrompt from './components/UpdatePrompt'
 import { LocalNotifications } from '@capacitor/local-notifications'
 
@@ -38,6 +39,7 @@ const nav = [
   { to: '/english', label: 'English', icon: Languages },
   { to: '/focus', label: 'Focus', icon: Timer },
   { to: '/progress', label: 'Progress', icon: TrendingUp },
+  { to: '/tips', label: 'Study Tips', icon: Lightbulb },
 ]
 
 export default function App() {
@@ -191,6 +193,7 @@ export default function App() {
           <Route path="/english" element={<EnglishPage />} />
           <Route path="/focus" element={<FocusPage />} />
           <Route path="/progress" element={<ProgressPage />} />
+          <Route path="/tips" element={<TipsPage />} />
         </Routes>
       </main>
     </div>
