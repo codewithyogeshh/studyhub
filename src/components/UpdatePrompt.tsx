@@ -36,15 +36,26 @@ async function findLatestRelease(): Promise<LatestRelease | null> {
 
 export default function UpdatePrompt() {
   const [latest, setLatest] = useState<LatestRelease | null>(null)
+  const [opening, setOpening] = useState(false)
   const dismissed = useRef(false)
 
   const check = useCallback(async () => {
     if (!isNative() || !CURRENT_BUILD || dismissed.current) return
-    try {
-      const found = await findLatestRelease()
-      if (found && found.build > CURRENT_BUILD && !dismissed.current) setLatest(found)
-    } catch {
-      // Offline or GitHub unreachable — stay silent, just try again next launch.
+    // The first launch after installing has a slow network, so a second try a
+    // few seconds later catches the cases where the first one failed.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const found = await findLatestRelease()
+        if (found && found.build > CURRENT_BUILD && !dismissed.current) {
+          setLatest(found)
+          return
+        }
+        if (found) return
+      } catch {
+        // Offline or GitHub unreachable — try once more, then stay silent.
+      }
+      if (attempt === 0) await new Promise(r => setTimeout(r, 8000))
+      if (dismissed.current) return
     }
   }, [])
 
@@ -62,10 +73,19 @@ export default function UpdatePrompt() {
 
   if (!latest) return null
 
-  const openDownload = () => {
-    // `_system` opens the phone browser, which downloads the APK and lets the
-    // user install it on top of the current version (no uninstall needed).
-    window.open(latest.url, '_system')
+  const openDownload = async () => {
+    if (opening) return
+    setOpening(true)
+    const url = latest.url
+    try {
+      // Opens the phone's own browser. Only a real browser can download an APK
+      // and hand it to the installer; the app's own WebView cannot.
+      const { InAppBrowser } = await import('@capacitor/inappbrowser')
+      await InAppBrowser.openInExternalBrowser({ url })
+    } catch {
+      window.open(url, '_blank')
+    }
+    setOpening(false)
   }
 
   const close = () => {
@@ -86,6 +106,9 @@ export default function UpdatePrompt() {
             <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
               StudyHub चा नवीन version तयार आहे. App delete करायची गरज नाही — फक्त install करा, तुमची progress आणि data जसे आहे तसे राहील.
             </p>
+            <p className="text-[11px] text-gray-500 mt-1.5">
+              तुमच्याकडे build {CURRENT_BUILD} · नवीन build {latest.build}
+            </p>
           </div>
           <button onClick={close} className="p-1 -m-1 text-gray-500 hover:text-gray-900 dark:hover:text-white">
             <X className="h-5 w-5" />
@@ -104,7 +127,7 @@ export default function UpdatePrompt() {
             className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition"
           >
             <Download className="h-4 w-4" />
-            Update करा
+            {opening ? 'उघडत आहे…' : 'Update करा'}
           </button>
           <button
             onClick={close}
