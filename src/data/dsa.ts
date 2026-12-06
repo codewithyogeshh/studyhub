@@ -1,4 +1,5 @@
 import { extraDsaProblems } from './dsa-extra'
+import { extraDsaProblems2 } from './dsa-extra2'
 
 export type DsaProblem = {
   id: string
@@ -164,6 +165,6 @@ const baseDsaProblems: DsaProblem[] = [
   },
 ]
 
-export const dsaProblems: DsaProblem[] = [...baseDsaProblems, ...extraDsaProblems]
+export const dsaProblems: DsaProblem[] = [...baseDsaProblems, ...extraDsaProblems, ...extraDsaProblems2]
 
 export const dsaTopics = [...new Set(dsaProblems.map(p => p.topic))]
