@@ -16,9 +16,33 @@ jobs:
         with:
           node-version: 24
       - run: npm install
-      - run: npm run build
+      - name: Build web app
+        run: npm run build
+        env:
+          # Build number shown to the in-app update checker (matches tag debug-<run_number>).
+          VITE_APP_BUILD: ${{ github.run_number }}
       - name: Add Android platform (if missing)
         run: if [ ! -d android ]; then npx cap add android; fi
+      - name: Set app version and stable debug signing key
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          # versionCode must grow with every build so Android installs the new
+          # APK on top of the old one instead of refusing the update.
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"$VERSION\"/" android/app/build.gradle
+          grep -nE "versionCode|versionName" android/app/build.gradle
+          # A single, stable debug key for every build. Without it each CI run
+          # signs with a different key and updates cannot be installed over an
+          # existing install. Standard Android debug credentials.
+          mkdir -p "$HOME/.android"
+          python3 - <<'PY'
+          import base64, os, pathlib
+          raw = pathlib.Path('scripts/debug.keystore.b64').read_text().strip()
+          raw += '=' * (-len(raw) % 4)
+          target = pathlib.Path(os.environ['HOME']) / '.android' / 'debug.keystore'
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_bytes(base64.b64decode(raw))
+          print('keystore bytes:', target.stat().st_size)
+          PY
       - name: Prepare launcher icons and splash screen
         run: |
           mkdir -p resources
@@ -55,10 +79,13 @@ jobs:
           tag_name: debug-${{ github.run_number }}
           name: "Debug build #${{ github.run_number }}"
           body: |
-            Debug APK for StudyHub.
+            Debug APK for StudyHub (build ${{ github.run_number }}).
 
             **Download:** see the attached `app-debug.apk` below.
-            Install on Android: enable "Install unknown apps" for your browser/file manager, then tap the APK.
+
+            Already have StudyHub installed? Just install this APK on top of it —
+            the app shows an update popup and keeps your data. No uninstall needed.
+            First time: enable "Install unknown apps" for your browser/file manager, then tap the APK.
           files: android/app/build/outputs/apk/debug/app-debug.apk
           prerelease: true
         env:

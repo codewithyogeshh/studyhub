@@ -8,6 +8,7 @@ import AptitudePage from './pages/AptitudePage'
 import DsaPage from './pages/DsaPage'
 import EnglishPage from './pages/EnglishPage'
 import FocusPage from './pages/FocusPage'
+import UpdatePrompt from './components/UpdatePrompt'
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
   constructor(props: any) { super(props); this.state = { error: null } }
@@ -73,6 +74,7 @@ export default function App() {
   }, [])
   return (
     <ErrorBoundary>
+    <UpdatePrompt />
     <div className="flex h-full">
       <aside className="hidden md:flex w-64 shrink-0 border-r border-gray-200 dark:border-white/10 bg-white dark:bg-[#0d1220] flex-col">
         <div className="px-5 py-6 flex items-center gap-3">
