@@ -31,6 +31,14 @@ export default function ProgressPage() {
 
   const accuracy = p.aptitudeAnswered ? Math.round((p.aptitudeCorrect / p.aptitudeAnswered) * 100) : 0
 
+  const weakCategories = Object.entries(p.aptitudeByCategory)
+    .filter(([, s]) => s.total > 0)
+    .map(([name, s]) => ({ name, correct: s.correct, total: s.total, pct: Math.round((s.correct / s.total) * 100) }))
+    .sort((a, b) => a.pct - b.pct || a.name.localeCompare(b.name))
+    .slice(0, 3)
+
+  const wrongCount = Object.values(p.aptitudeResults).filter(v => v === false).length
+
   return (
     <div className="p-4 md:p-8">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -55,6 +63,28 @@ export default function ProgressPage() {
             <div className="text-xs text-gray-500">{p.aptitudeCorrect}/{p.aptitudeAnswered} correct</div>
           </div>
         </div>
+
+        {weakCategories.length > 0 && (
+          <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 p-6">
+            <h2 className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-1">Weakest aptitude categories</h2>
+            <p className="text-xs text-gray-500 mb-4">Categories where your accuracy is lowest. Practice these first.</p>
+            <div className="space-y-3">
+              {weakCategories.map(c => (
+                <div key={c.name}>
+                  <div className="flex items-center justify-between text-sm mb-1">
+                    <span className="text-gray-900 dark:text-white">{c.name}</span>
+                    <span className={`text-xs ${c.pct < 50 ? 'text-red-500' : 'text-amber-500'}`}>{c.correct}/{c.total} · {c.pct}%</span>
+                  </div>
+                  <Bar value={c.correct} total={c.total} />
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex items-center justify-between">
+              <span className="text-xs text-gray-500">{wrongCount} question{wrongCount === 1 ? '' : 's'} answered wrong so far — they come back in the next quiz.</span>
+              <Link to="/aptitude" className="text-xs text-indigo-600 dark:text-indigo-400 shrink-0 ml-3">Practice →</Link>
+            </div>
+          </div>
+        )}
 
         <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 p-6">
           <div className="flex items-center justify-between mb-1">

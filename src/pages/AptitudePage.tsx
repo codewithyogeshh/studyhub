@@ -1,7 +1,7 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { aptitudeQuestions, aptitudeCategories } from '../data/aptitude'
 import { CheckCircle2, XCircle, RotateCcw, Filter } from 'lucide-react'
-import { recordAptitude } from '../lib/progress'
+import { recordAptitudeAnswer } from '../lib/progress'
 
 export default function AptitudePage() {
   const [category, setCategory] = useState<string>('All')
@@ -17,13 +17,14 @@ export default function AptitudePage() {
 
   const reset = () => { setIndex(0); setSelected(null); setScore(0); setDone(false) }
 
-  useEffect(() => { if (done && qs.length) recordAptitude(score, qs.length) }, [done])
-
   const handleSelect = (i: number) => {
     if (selected !== null) return
     setSelected(i)
-    const correct = qs[index].answer === i
+    const q = qs[index]
+    const correct = q.answer === i
     if (correct) setScore(s => s + 1)
+    // Save this answer so the Progress page can show weak categories.
+    recordAptitudeAnswer(q.id, q.category, correct)
   }
 
   const next = () => {

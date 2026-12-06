@@ -1,9 +1,13 @@
+export type CategoryStat = { correct: number; total: number }
+
 export type Progress = {
   streak: number
   lastVisit: string
   lessons: string[]
   aptitudeAnswered: number
   aptitudeCorrect: number
+  aptitudeByCategory: Record<string, CategoryStat>
+  aptitudeResults: Record<string, boolean>
   dsaSolved: string[]
   englishMessages: number
   grammarDone: string[]
@@ -19,6 +23,8 @@ const empty = (): Progress => ({
   lessons: [],
   aptitudeAnswered: 0,
   aptitudeCorrect: 0,
+  aptitudeByCategory: {},
+  aptitudeResults: {},
   dsaSolved: [],
   englishMessages: 0,
   grammarDone: [],
@@ -36,6 +42,8 @@ export function getProgress(): Progress {
         lessons: Array.isArray(p.lessons) ? p.lessons : [],
         aptitudeAnswered: Number(p.aptitudeAnswered) || 0,
         aptitudeCorrect: Number(p.aptitudeCorrect) || 0,
+        aptitudeByCategory: p.aptitudeByCategory && typeof p.aptitudeByCategory === 'object' ? p.aptitudeByCategory : {},
+        aptitudeResults: p.aptitudeResults && typeof p.aptitudeResults === 'object' ? p.aptitudeResults : {},
         dsaSolved: Array.isArray(p.dsaSolved) ? p.dsaSolved : [],
         englishMessages: Number(p.englishMessages) || 0,
         grammarDone: Array.isArray(p.grammarDone) ? p.grammarDone : [],
@@ -81,10 +89,17 @@ export function unmarkGrammar(id: string) {
   if (p.grammarDone.includes(id)) { p.grammarDone = p.grammarDone.filter(g => g !== id); saveProgress(p) }
 }
 
-export function recordAptitude(correct: number, total: number) {
+// Saves the result of one answered question, so the Progress page can show
+// which categories are weakest and which questions were answered wrong.
+export function recordAptitudeAnswer(questionId: string, category: string, correct: boolean) {
   const p = getProgress()
-  p.aptitudeAnswered += total
-  p.aptitudeCorrect += correct
+  p.aptitudeAnswered += 1
+  if (correct) p.aptitudeCorrect += 1
+  const stat = p.aptitudeByCategory[category] || { correct: 0, total: 0 }
+  stat.total += 1
+  if (correct) stat.correct += 1
+  p.aptitudeByCategory[category] = stat
+  p.aptitudeResults[questionId] = correct
   saveProgress(p)
 }
 
@@ -100,12 +115,22 @@ export function recordEnglishMessage() {
 }
 
 export function mergeProgress(a: Progress, b: Progress): Progress {
+  const mergedCategories: Record<string, CategoryStat> = { ...(a.aptitudeByCategory || {}) }
+  for (const [key, val] of Object.entries(b.aptitudeByCategory || {})) {
+    const current = mergedCategories[key] || { correct: 0, total: 0 }
+    mergedCategories[key] = {
+      total: Math.max(current.total, val.total),
+      correct: Math.max(current.correct, val.correct),
+    }
+  }
   return {
     streak: Math.max(a.streak || 0, b.streak || 0),
     lastVisit: a.lastVisit > b.lastVisit ? a.lastVisit : b.lastVisit,
     lessons: Array.from(new Set([...(a.lessons || []), ...(b.lessons || [])])),
     aptitudeAnswered: Math.max(a.aptitudeAnswered || 0, b.aptitudeAnswered || 0),
     aptitudeCorrect: Math.max(a.aptitudeCorrect || 0, b.aptitudeCorrect || 0),
+    aptitudeByCategory: mergedCategories,
+    aptitudeResults: { ...(b.aptitudeResults || {}), ...(a.aptitudeResults || {}) },
     dsaSolved: Array.from(new Set([...(a.dsaSolved || []), ...(b.dsaSolved || [])])),
     englishMessages: Math.max(a.englishMessages || 0, b.englishMessages || 0),
     grammarDone: Array.from(new Set([...(a.grammarDone || []), ...(b.grammarDone || [])])),
