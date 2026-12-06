@@ -1,3 +1,5 @@
+import { extraAptitudeQuestions } from './aptitude-extra'
+
 export type Question = {
   id: string
   q: string
@@ -7,7 +9,7 @@ export type Question = {
   category: string
 }
 
-export const aptitudeQuestions: Question[] = [
+const baseAptitudeQuestions: Question[] = [
   { id: 'a1', category: 'Percentages', q: 'What is 25% of 200?', options: ['40', '50', '60', '75'], answer: 1, explain: '25% of 200 = (25/100)*200 = 50' },
   { id: 'a2', category: 'Percentages', q: 'If price increases from 80 to 100, percent increase?', options: ['20%', '25%', '30%', '40%'], answer: 1, explain: '(100-80)/80 = 20/80 = 25%' },
   { id: 'a3', category: 'Ratio', q: 'Ratio 2:3, total parts?', options: ['5', '6', '8', '10'], answer: 0, explain: '2+3 = 5 parts' },
@@ -24,5 +26,7 @@ export const aptitudeQuestions: Question[] = [
   { id: 'a14', category: 'Number Series', q: 'Next: 1,4,9,16,?', options: ['20', '25', '36', '49'], answer: 1, explain: 'Squares: 5^2=25' },
   { id: 'a15', category: 'Probability', q: 'Probability of head in coin toss?', options: ['1/4', '1/2', '1', '2'], answer: 1, explain: '1 favorable out of 2 = 1/2' },
 ]
+
+export const aptitudeQuestions: Question[] = [...baseAptitudeQuestions, ...extraAptitudeQuestions]
 
 export const aptitudeCategories = [...new Set(aptitudeQuestions.map(q => q.category))]

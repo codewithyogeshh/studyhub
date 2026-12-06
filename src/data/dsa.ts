@@ -1,3 +1,5 @@
+import { extraDsaProblems } from './dsa-extra'
+
 export type DsaProblem = {
   id: string
   title: string
@@ -9,7 +11,7 @@ export type DsaProblem = {
   solution: string
 }
 
-export const dsaProblems: DsaProblem[] = [
+const baseDsaProblems: DsaProblem[] = [
   {
     id: 'd1', title: 'Two Sum', difficulty: 'Easy', topic: 'Arrays',
     description: 'Given an array of integers nums and a target, return indices of two numbers that add up to target.',
@@ -161,5 +163,7 @@ export const dsaProblems: DsaProblem[] = [
 }`,
   },
 ]
+
+export const dsaProblems: DsaProblem[] = [...baseDsaProblems, ...extraDsaProblems]
 
 export const dsaTopics = [...new Set(dsaProblems.map(p => p.topic))]
