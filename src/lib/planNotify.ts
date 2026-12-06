@@ -8,6 +8,10 @@ export const NOTIFICATION_ICON = 'ic_stat_studyhub'
 export const NOTIFICATION_CHANNEL = 'studyhub-reminders'
 export const NOTIFICATION_SOUND = 'studyhub_reminder.wav'
 
+// Tapping the notification opens the Today page, so the user lands straight on
+// what to study instead of the home screen.
+export const NOTIFICATION_ROUTE = '/plan'
+
 // Notification ids are stable per day-offset so re-scheduling replaces them.
 const ID_BASE = 3000
 // Nobody opens the app every day, so prepare a two-week window in advance.
@@ -60,6 +64,7 @@ export async function schedulePlanReminders(time: string): Promise<number> {
       smallIcon: NOTIFICATION_ICON,
       channelId: NOTIFICATION_CHANNEL,
       sound: NOTIFICATION_SOUND,
+      extra: { route: NOTIFICATION_ROUTE },
       schedule: { at, allowWhileIdle: true },
     })
   }
