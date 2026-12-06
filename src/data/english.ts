@@ -1,3 +1,5 @@
+import { extraListeningPassages, extraEnglishTopics } from './english-extra'
+
 export type ListeningPassage = {
   id: string
   title: string
@@ -6,7 +8,7 @@ export type ListeningPassage = {
   questions: { q: string; options: string[]; answer: number }[]
 }
 
-export const listeningPassages: ListeningPassage[] = [
+const baseListeningPassages: ListeningPassage[] = [
   {
     id: 'l1', title: 'At the Coffee Shop', level: 'Beginner',
     text: 'Hello! Welcome to our coffee shop. Can I take your order? I would like a large cappuccino and a blueberry muffin, please. That will be seven dollars and fifty cents. Here you go. Thank you! Have a nice day.',
@@ -54,14 +56,18 @@ export const listeningPassages: ListeningPassage[] = [
   },
 ]
 
+export const listeningPassages: ListeningPassage[] = [...baseListeningPassages, ...extraListeningPassages]
+
 export const englishChatPrompts = [
   { role: 'assistant', text: 'Hi! I am your English practice buddy. Let us talk in simple English. Tell me about your day.' },
 ]
 
-export const englishTopics = [
+const baseEnglishTopics = [
   { id: 'greetings', title: 'Greetings', examples: ['Hello!', 'How are you?', 'Nice to meet you.', 'Good morning!'] },
   { id: 'introduce', title: 'Introduce Yourself', examples: ['My name is ...', 'I am from ...', 'I work as ...', 'I like ...'] },
   { id: 'daily', title: 'Daily Activities', examples: ['I wake up at 7.', 'I go to work.', 'I eat lunch at 1.', 'I sleep at 10.'] },
   { id: 'shopping', title: 'Shopping', examples: ['How much is this?', 'Can I get a discount?', 'I will take it.', 'Do you have another size?'] },
   { id: 'travel', title: 'Travel', examples: ['Where is the station?', 'One ticket please.', 'Is this seat free?', 'How far is it?'] },
 ]
+
+export const englishTopics = [...baseEnglishTopics, ...extraEnglishTopics]
