@@ -5,7 +5,7 @@ import { getProgress, recordVisit, type Progress } from '../lib/progress'
 import { getSyncCode, setSyncCode, pushProgress, pullProgress, pushProgressAuth, syncProgressAuth, syncProgressCode } from '../lib/sync'
 import { useFreebuffUser, SignInWithFreebuff, SignOutButton } from '@freebuff/auth/react'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { planNotification, schedulePlanReminders, NOTIFICATION_ICON, NOTIFICATION_CHANNEL, NOTIFICATION_SOUND } from '../lib/planNotify'
+import { planNotification, schedulePlanReminders, NOTIFICATION_ICON, NOTIFICATION_CHANNEL, NOTIFICATION_SOUND, NOTIFICATION_ROUTE } from '../lib/planNotify'
 import { allLanguages, totalLessonCount } from '../data/languages-all'
 import { aptitudeQuestions } from '../data/aptitude'
 import { dsaProblems } from '../data/dsa'
@@ -125,6 +125,7 @@ export default function HomePage() {
             smallIcon: NOTIFICATION_ICON,
             channelId: NOTIFICATION_CHANNEL,
             sound: NOTIFICATION_SOUND,
+            extra: { route: NOTIFICATION_ROUTE },
             schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true },
           }],
         })
@@ -138,7 +139,8 @@ export default function HomePage() {
     const perm = await Notification.requestPermission()
     if (perm !== 'granted') { alert('Please allow notifications to enable reminders.'); return }
     const todayPlan = planNotification(0)
-    new Notification(todayPlan.title, { body: todayPlan.body, icon: '/favicon.svg' })
+    const n = new Notification(todayPlan.title, { body: todayPlan.body, icon: '/favicon.svg' })
+    n.onclick = () => { window.focus(); location.hash = ''; location.assign('/plan') }
   }
 
   // Reschedule native notification when the time changes or the reminder is on

@@ -13,7 +13,7 @@ import TipsPage from './pages/TipsPage'
 import PlanPage from './pages/PlanPage'
 import UpdatePrompt from './components/UpdatePrompt'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { planNotification } from './lib/planNotify'
+import { planNotification, NOTIFICATION_ROUTE } from './lib/planNotify'
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
   constructor(props: any) { super(props); this.state = { error: null } }
@@ -50,11 +50,15 @@ export default function App() {
   const { theme, toggle } = useTheme()
   const navigate = useNavigate()
 
-  // Tapping a reminder notification opens the app; land on Home so the user
-  // always sees where to continue.
+  // Tapping a reminder notification opens the app straight on its Today page,
+  // so what to study for that day is already on screen. The route travels in
+  // the notification's extra data; older scheduled ones fall back to /plan.
   useEffect(() => {
     if (!(window as any).Capacitor?.isNativePlatform?.()) return
-    const pending = LocalNotifications.addListener('localNotificationActionPerformed', () => { navigate('/') })
+    const pending = LocalNotifications.addListener('localNotificationActionPerformed', (action: any) => {
+      const route = action?.notification?.extra?.route
+      navigate(typeof route === 'string' && route.startsWith('/') ? route : '/plan')
+    })
     return () => { pending.then(h => h.remove()).catch(() => {}) }
   }, [navigate])
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
@@ -81,7 +85,8 @@ export default function App() {
         const today = now.toISOString().slice(0, 10)
         if (s.lastNotified === today) return
         const todayPlan = planNotification(0)
-        new Notification(todayPlan.title, { body: todayPlan.body, icon: '/favicon.svg' })
+        const n = new Notification(todayPlan.title, { body: todayPlan.body, icon: '/favicon.svg' })
+        n.onclick = () => { window.focus(); navigate(NOTIFICATION_ROUTE) }
         s.lastNotified = today
         localStorage.setItem('studyhub_reminder', JSON.stringify(s))
       } catch {}
@@ -89,7 +94,7 @@ export default function App() {
     const id = setInterval(tick, 30000)
     tick()
     return () => clearInterval(id)
-  }, [])
+  }, [navigate])
   return (
     <ErrorBoundary>
     <UpdatePrompt />
