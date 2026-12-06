@@ -208,9 +208,9 @@ export const extraLanguageTopics2: Record<string, Topic[]> = {
         },
         {
           title: 'Strings are character arrays',
-          intro: 'A C string is characters ending with \\0. That is why you use strcpy, strlen and strcmp instead of = and ==.',
+          intro: 'A C string is characters ending with a zero byte. That is why you use strcpy, strlen and strcmp instead of = and ==.',
           code: `#include <stdio.h>\n#include <string.h>\n\nint main() {\n  char name[20] = "Ravi";\n  strcat(name, " Patil");\n  printf("%s has %lu letters\\n", name, strlen(name));\n  if (strcmp(name, "Ravi Patil") == 0) printf("same\\n");\n  return 0;\n}`,
-          points: ['Reserve space for \\0 when sizing the array', 'strcmp returns 0 when strings are equal', 'strncpy limits how many characters are copied'],
+          points: ['Leave space for the ending zero byte', 'strcmp returns 0 when strings are equal', 'strncpy limits how many characters are copied'],
           example: 'A login screen compares the typed password with the saved one using strcmp.',
         },
         {
@@ -239,7 +239,7 @@ export const extraLanguageTopics2: Record<string, Topic[]> = {
           title: 'Errors are values',
           intro: 'Go does not use exceptions. Functions return an error as a normal value, and you check it every time.',
           code: `package main\n\nimport (\n  "errors"\n  "fmt"\n)\n\nfunc withdraw(balance, amount int) (int, error) {\n  if amount > balance {\n    return balance, errors.New("not enough balance")\n  }\n  return balance - amount, nil\n}\n\nfunc main() {\n  left, err := withdraw(100, 150)\n  if err != nil {\n    fmt.Println("Sorry:", err)\n    return\n  }\n  fmt.Println("Left:", left)\n}`,
-          points: ['nil means "no error"', 'Return the error last, as the final value', 'fmt.Errorf("id %d not found", id) adds details'],
+          points: ['nil means "no error"', 'Return the error last, as the final value', 'fmt.Errorf("id not found") adds details'],
           example: 'An ATM app shows "not enough balance" exactly when the withdrawal is larger than the balance.',
         },
         {
@@ -250,10 +250,10 @@ export const extraLanguageTopics2: Record<string, Topic[]> = {
           example: 'A stock app counts how many of each item are left in a map keyed by item name.',
         },
         {
-          title: 'Reading a JSON request',
-          intro: 'Most Go services receive JSON and reply with JSON. encoding/json does both directions.',
-          code: `package main\n\nimport (\n  "encoding/json"\n  "fmt"\n)\n\ntype Order struct {\n  ID    int      \\`json:"id"\\`\n  Items []string \\`json:"items"\\`\n}\n\nfunc main() {\n  data := []byte(\`{"id": 7, "items": ["tea"]}\`)\n  var o Order\n  if err := json.Unmarshal(data, &o); err != nil {\n    fmt.Println("bad data:", err)\n    return\n  }\n  fmt.Println(o.ID, o.Items)\n}`,
-          points: ['Struct tags map JSON names to fields', 'Unmarshal needs a pointer (&o)', 'Export fields with a capital letter or they are skipped'],
+          title: 'JSON in and out',
+          intro: 'Most Go services receive JSON and reply with JSON. encoding/json turns structs into text and text back into structs.',
+          code: `package main\n\nimport (\n  "encoding/json"\n  "fmt"\n)\n\ntype Order struct {\n  Id    int\n  Items []string\n}\n\nfunc main() {\n  order := Order{Id: 7, Items: []string{"tea", "biscuit"}}\n\n  packed, err := json.Marshal(order)\n  if err != nil {\n    fmt.Println("cannot encode:", err)\n    return\n  }\n  fmt.Println(string(packed))\n\n  var back Order\n  json.Unmarshal(packed, &back)   // names match case-insensitively\n  fmt.Println(back.Items[0])\n}`,
+          points: ['Marshal turns a struct into JSON text, Unmarshal reads it back', 'Unmarshal needs a pointer (&back)', 'Only fields with a capital letter are exported to JSON'],
           example: 'A food-delivery backend receives the order as JSON and turns it into a Go struct.',
         },
         {
