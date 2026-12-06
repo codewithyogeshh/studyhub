@@ -2,6 +2,7 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import { studyPlan, planDayIndex } from '../data/plan'
 import { allLanguages } from '../data/languages-all'
 import { grammarGroups } from '../data/grammar'
+import { dsaProblems } from '../data/dsa'
 
 // Shared with HomePage, which creates the Android channel.
 export const NOTIFICATION_ICON = 'ic_stat_studyhub'
@@ -19,6 +20,7 @@ export const REMINDER_DAYS = 14
 
 const languageName = (id: string) => allLanguages.find(l => l.id === id)?.name ?? id
 const grammarTitle = (id: string) => grammarGroups.flatMap(g => g.lessons).find(l => l.id === id)?.title ?? id
+const dsaTitle = (id: string) => dsaProblems.find(p => p.id === id)?.title ?? id
 
 /** The plan day `offset` days from today (0 = today). */
 export function planForOffset(offset = 0) {
@@ -34,8 +36,9 @@ export function planNotification(offset = 0): { title: string; body: string } {
   const language = day.lessons.length ? languageName(day.lessons[0].lang) : ''
   const lessons = day.lessons.map(l => l.title).join(', ')
   const grammar = day.grammar.map(grammarTitle).join(', ')
+  const dsa = (day.dsa ?? []).map(dsaTitle).join(', ')
   const title = `आजचं शिकायचं · Day ${day.day}`
-  const body = [language, lessons, grammar && `Grammar: ${grammar}`].filter(Boolean).join(' · ')
+  const body = [language, lessons, grammar && `Grammar: ${grammar}`, dsa && `DSA: ${dsa}`].filter(Boolean).join(' · ')
   return { title, body: body || day.title }
 }
 

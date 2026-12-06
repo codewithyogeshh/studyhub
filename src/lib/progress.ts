@@ -108,6 +108,11 @@ export function markDsa(id: string) {
   if (!p.dsaSolved.includes(id)) { p.dsaSolved.push(id); saveProgress(p) }
 }
 
+export function unmarkDsa(id: string) {
+  const p = getProgress()
+  if (p.dsaSolved.includes(id)) { p.dsaSolved = p.dsaSolved.filter(d => d !== id); saveProgress(p) }
+}
+
 export function recordEnglishMessage() {
   const p = getProgress()
   p.englishMessages += 1

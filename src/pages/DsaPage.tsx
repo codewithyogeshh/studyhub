@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { dsaProblems, dsaTopics } from '../data/dsa'
 import { Code2, Lightbulb, CheckCircle } from 'lucide-react'
 import { markDsa } from '../lib/progress'
@@ -17,6 +18,17 @@ export default function DsaPage() {
 
   const problems = useMemo(() => topic === 'All' ? dsaProblems : dsaProblems.filter(p => p.topic === topic), [topic])
   const prob = dsaProblems.find(p => p.id === selected)
+
+  // The Today page links here with ?problem=<id> so the practice for the day
+  // opens straight away instead of the empty "select a problem" view.
+  const [searchParams] = useSearchParams()
+  const problemParam = searchParams.get('problem')
+  useEffect(() => {
+    if (!problemParam || !dsaProblems.some(p => p.id === problemParam)) return
+    setSelected(problemParam)
+    setShowHint(false)
+    setShowSolution(false)
+  }, [problemParam])
 
   useEffect(() => { if (showSolution && selected) markDsa(selected) }, [showSolution, selected])
 
