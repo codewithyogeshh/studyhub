@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { languages } from '../data/languages'
+import { allLanguages as languages } from '../data/languages-all'
 import { ChevronRight, BookOpen } from 'lucide-react'
 import { markLesson } from '../lib/progress'
 
