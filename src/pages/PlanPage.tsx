@@ -5,8 +5,9 @@ import { grammarGroups } from '../data/grammar'
 import { listeningPassages } from '../data/english'
 import { tricks } from '../data/tricks'
 import { studyPlan, planDayIndex, type PlanLesson } from '../data/plan'
-import { getProgress, markLesson, unmarkLesson, markGrammar, unmarkGrammar } from '../lib/progress'
-import { CalendarDays, Check, ChevronRight, Clock, Target, BookOpen, Languages, Brain, Headphones, Lightbulb } from 'lucide-react'
+import { dsaProblems } from '../data/dsa'
+import { getProgress, markLesson, unmarkLesson, markGrammar, unmarkGrammar, markDsa, unmarkDsa } from '../lib/progress'
+import { CalendarDays, Check, ChevronRight, Clock, Target, BookOpen, Languages, Brain, Headphones, Lightbulb, Code2 } from 'lucide-react'
 
 type ResolvedLesson = {
   id: string
@@ -42,13 +43,18 @@ export default function PlanPage() {
 
   const lessons = day.lessons.map(resolveLesson).filter((x): x is ResolvedLesson => x !== null)
   const grammar = day.grammar.map(id => ({ id, item: grammarById.get(id) })).filter(g => g.item)
+  const dsa = (day.dsa ?? []).flatMap(id => {
+    const problem = dsaProblems.find(p => p.id === id)
+    return problem ? [problem] : []
+  })
   const passage = day.passage ? listeningPassages.find(p => p.id === day.passage) : undefined
   const trick = day.trick ? tricks.find(t => t.id === day.trick) : undefined
 
-  const totalTasks = lessons.length + grammar.length
+  const totalTasks = lessons.length + grammar.length + dsa.length
   const doneTasks =
     lessons.filter(l => progress.lessons.includes(l.id)).length +
-    grammar.filter(g => progress.grammarDone.includes(g.id)).length
+    grammar.filter(g => progress.grammarDone.includes(g.id)).length +
+    dsa.filter(p => progress.dsaSolved.includes(p.id)).length
   const pct = totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 0
 
   const toggleLesson = (id: string) => {
@@ -59,6 +65,11 @@ export default function PlanPage() {
   const toggleGrammar = (id: string) => {
     if (progress.grammarDone.includes(id)) unmarkGrammar(id)
     else markGrammar(id)
+    setProgress(getProgress())
+  }
+  const toggleDsa = (id: string) => {
+    if (progress.dsaSolved.includes(id)) unmarkDsa(id)
+    else markDsa(id)
     setProgress(getProgress())
   }
 
@@ -137,6 +148,31 @@ export default function PlanPage() {
                     <div className="text-xs text-gray-500">{g.item!.group}</div>
                   </div>
                   <Link to={`/english?tab=grammar&lesson=${g.id}`} className="shrink-0 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-300"><ChevronRight className="h-4 w-4" /></Link>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 p-5">
+          <h3 className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-3 flex items-center gap-2"><Code2 className="h-4 w-4" /> DSA practice</h3>
+          <div className="space-y-2">
+            {dsa.map(p => {
+              const done = progress.dsaSolved.includes(p.id)
+              return (
+                <div key={p.id} className={`flex items-center gap-3 rounded-xl border p-3 ${done ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-white/5'}`}>
+                  <button
+                    onClick={() => toggleDsa(p.id)}
+                    className={`h-6 w-6 shrink-0 rounded-full border flex items-center justify-center ${done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-gray-300 dark:border-white/20 text-transparent'}`}
+                    title={done ? 'Mark as not solved' : 'Mark as solved'}
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm text-gray-900 dark:text-white">{p.title}</div>
+                    <div className="text-xs text-gray-500">{p.topic} · {p.difficulty}</div>
+                  </div>
+                  <Link to={`/dsa?problem=${p.id}`} className="shrink-0 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-300"><ChevronRight className="h-4 w-4" /></Link>
                 </div>
               )
             })}
