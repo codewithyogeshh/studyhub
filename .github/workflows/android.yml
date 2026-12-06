@@ -71,6 +71,8 @@ jobs:
           out.write_bytes(base64.b64decode(raw))
           print('notification icon bytes:', out.stat().st_size)
           PY
+      - name: Add notification sound
+        run: python3 scripts/make-notification-sound.py android/app/src/main/res/raw/studyhub_reminder.wav
       - run: npx cap sync android
       - uses: actions/setup-java@v4
         with:

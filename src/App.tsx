@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Routes, Route, NavLink } from 'react-router-dom'
+import { Routes, Route, NavLink, useNavigate } from 'react-router-dom'
 import { Home, GraduationCap, Code2, Brain, Languages, Sparkles, Menu, X, Sun, Moon, Timer } from 'lucide-react'
 import { useTheme } from './ThemeContext'
 import HomePage from './pages/HomePage'
@@ -9,6 +9,7 @@ import DsaPage from './pages/DsaPage'
 import EnglishPage from './pages/EnglishPage'
 import FocusPage from './pages/FocusPage'
 import UpdatePrompt from './components/UpdatePrompt'
+import { LocalNotifications } from '@capacitor/local-notifications'
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
   constructor(props: any) { super(props); this.state = { error: null } }
@@ -40,6 +41,15 @@ const nav = [
 export default function App() {
   const [open, setOpen] = useState(false)
   const { theme, toggle } = useTheme()
+  const navigate = useNavigate()
+
+  // Tapping a reminder notification opens the app; land on Home so the user
+  // always sees where to continue.
+  useEffect(() => {
+    if (!(window as any).Capacitor?.isNativePlatform?.()) return
+    const pending = LocalNotifications.addListener('localNotificationActionPerformed', () => { navigate('/') })
+    return () => { pending.then(h => h.remove()).catch(() => {}) }
+  }, [navigate])
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
   useEffect(() => {
     const on = () => setOnline(true)
