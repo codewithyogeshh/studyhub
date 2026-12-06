@@ -10,6 +10,34 @@ const when = (ts: number) => {
     d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 }
 
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// Marks every match of the search word, so it is easy to see why a note matched.
+function Highlight({ text, query }: { text: string; query: string }) {
+  const term = query.trim()
+  if (!term) return <>{text}</>
+  const parts = text.split(new RegExp(`(${escapeRe(term)})`, 'gi'))
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1
+          ? <mark key={i} className="bg-yellow-300/80 dark:bg-yellow-400/30 text-inherit rounded px-0.5">{part}</mark>
+          : part
+      )}
+    </>
+  )
+}
+
+// Shows the part of the note around the first match, so the word is visible
+// instead of being cut off after 160 characters.
+const snippetOf = (text: string, query: string) => {
+  const term = query.trim()
+  const at = term ? text.toLowerCase().indexOf(term.toLowerCase()) : -1
+  if (at < 0) return text.slice(0, 160)
+  const start = Math.max(0, at - 60)
+  return (start > 0 ? '…' : '') + text.slice(start, start + 160)
+}
+
 export default function NotesPage() {
   const [notes, setNotes] = useState<Note[]>(() => getNotes())
   const [draft, setDraft] = useState<Note | null>(null)
@@ -129,13 +157,19 @@ export default function NotesPage() {
           </div>
         </div>
 
+        {query.trim() && (
+          <div className="mb-3 text-xs text-gray-500">
+            {filtered.length} of {notes.length} note{notes.length === 1 ? '' : 's'} match “{query.trim()}”
+          </div>
+        )}
+
         {justSaved && (
           <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-sm px-4 py-2">
             Note saved.
           </div>
         )}
 
-        {notes.length > 2 && (
+        {notes.length > 0 && (
           <div className="relative mb-4">
             <Search className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -170,8 +204,12 @@ export default function NotesPage() {
                 onClick={() => { setDraft(n); setJustSaved(false) }}
                 className="w-full text-left rounded-xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 hover:bg-white/[0.08] p-4 transition"
               >
-                <div className="text-sm font-semibold text-gray-900 dark:text-white truncate">{n.title || 'Untitled note'}</div>
-                <div className="text-xs text-gray-600 dark:text-gray-400 mt-1 line-clamp-2 whitespace-pre-wrap">{n.text.slice(0, 160)}</div>
+                <div className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+                  <Highlight text={n.title || 'Untitled note'} query={query} />
+                </div>
+                <div className="text-xs text-gray-600 dark:text-gray-400 mt-1 line-clamp-2 whitespace-pre-wrap">
+                  <Highlight text={snippetOf(n.text, query)} query={query} />
+                </div>
                 <div className="text-[11px] text-gray-500 mt-2">{when(n.updatedAt)}</div>
               </button>
             ))}
