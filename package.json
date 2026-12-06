@@ -17,6 +17,7 @@
     "@capacitor/assets": "^3.0.0",
     "@capacitor/cli": "^9.1.0",
     "@capacitor/core": "^9.1.0",
+    "@capacitor/inappbrowser": "^5.0.0",
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/splash-screen": "^9.0.2",
     "@freebuff/auth": "^0.1.0",
