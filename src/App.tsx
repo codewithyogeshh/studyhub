@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Routes, Route, NavLink, useNavigate } from 'react-router-dom'
-import { Home, GraduationCap, Code2, Brain, Languages, Sparkles, Menu, X, Sun, Moon, Timer, TrendingUp, Lightbulb, CalendarDays } from 'lucide-react'
+import { Home, GraduationCap, Code2, Brain, Languages, Sparkles, Menu, X, Sun, Moon, Timer, TrendingUp, Lightbulb, CalendarDays, FileText } from 'lucide-react'
 import { useTheme } from './ThemeContext'
 import HomePage from './pages/HomePage'
 import LearnPage from './pages/LearnPage'
@@ -11,6 +11,7 @@ import FocusPage from './pages/FocusPage'
 import ProgressPage from './pages/ProgressPage'
 import TipsPage from './pages/TipsPage'
 import PlanPage from './pages/PlanPage'
+import NotesPage from './pages/NotesPage'
 import UpdatePrompt from './components/UpdatePrompt'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { planNotification, NOTIFICATION_ROUTE } from './lib/planNotify'
@@ -36,6 +37,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
 const nav = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/plan', label: 'Today', icon: CalendarDays },
+  { to: '/notes', label: 'Notes', icon: FileText },
   { to: '/learn', label: 'Learn Code', icon: Code2 },
   { to: '/aptitude', label: 'Aptitude', icon: Brain },
   { to: '/dsa', label: 'DSA', icon: GraduationCap },
@@ -204,6 +206,7 @@ export default function App() {
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/tips" element={<TipsPage />} />
           <Route path="/plan" element={<PlanPage />} />
+          <Route path="/notes" element={<NotesPage />} />
         </Routes>
       </main>
     </div>
