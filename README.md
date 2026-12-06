@@ -64,6 +64,13 @@ Progress is stored locally and synced to a Cloudflare D1 database keyed by the s
 
 The app is deployed as a Freebuff Site (Cloudflare Worker). `site-manifest.json` describes the deployment; `site-worker.js` is the auth-wrapped Worker with D1 progress endpoints.
 
+## Live Links
+
+- **Web app (Freebuff):** https://studyhub-7pu6f7.freebuff.site
+- **Web app (Vercel):** https://studyhub-three-beta.vercel.app
+- **Android APK (latest build 75):** https://github.com/codewithyogeshh/studyhub/releases/download/debug-75/app-debug.apk
+- **Source code:** https://github.com/codewithyogeshh/studyhub
+
 ## License
 
 MIT
