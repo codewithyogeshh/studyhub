@@ -13,6 +13,7 @@ import TipsPage from './pages/TipsPage'
 import PlanPage from './pages/PlanPage'
 import UpdatePrompt from './components/UpdatePrompt'
 import { LocalNotifications } from '@capacitor/local-notifications'
+import { planNotification } from './lib/planNotify'
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
   constructor(props: any) { super(props); this.state = { error: null } }
@@ -79,7 +80,8 @@ export default function App() {
         if (`${hh}:${mm}` !== s.time) return
         const today = now.toISOString().slice(0, 10)
         if (s.lastNotified === today) return
-        new Notification('StudyHub', { body: 'Time to study! Keep your streak going. 🔥', icon: '/favicon.svg' })
+        const todayPlan = planNotification(0)
+        new Notification(todayPlan.title, { body: todayPlan.body, icon: '/favicon.svg' })
         s.lastNotified = today
         localStorage.setItem('studyhub_reminder', JSON.stringify(s))
       } catch {}

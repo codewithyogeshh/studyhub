@@ -5,17 +5,13 @@ import { getProgress, recordVisit, type Progress } from '../lib/progress'
 import { getSyncCode, setSyncCode, pushProgress, pullProgress, pushProgressAuth, syncProgressAuth, syncProgressCode } from '../lib/sync'
 import { useFreebuffUser, SignInWithFreebuff, SignOutButton } from '@freebuff/auth/react'
 import { LocalNotifications } from '@capacitor/local-notifications'
+import { planNotification, schedulePlanReminders, NOTIFICATION_ICON, NOTIFICATION_CHANNEL, NOTIFICATION_SOUND } from '../lib/planNotify'
 import { allLanguages, totalLessonCount } from '../data/languages-all'
 import { aptitudeQuestions } from '../data/aptitude'
 import { dsaProblems } from '../data/dsa'
 
 type Reminder = { enabled: boolean; time: string; lastNotified: string }
 const REMINDER_KEY = 'studyhub_reminder'
-// White bell drawable that ships with the Android app (see the CI workflow).
-const NOTIFICATION_ICON = 'ic_stat_studyhub'
-// Android 8+ takes sound and vibration from the notification channel.
-const NOTIFICATION_CHANNEL = 'studyhub-reminders'
-const NOTIFICATION_SOUND = 'studyhub_reminder.wav'
 const defaultReminder: Reminder = { enabled: false, time: '19:00', lastNotified: '' }
 const isNative = () => !!(window as any).Capacitor?.isNativePlatform?.()
 
@@ -85,18 +81,9 @@ export default function HomePage() {
   const scheduleNative = async (time: string) => {
     await ensureChannel()
     try { await LocalNotifications.cancel({ notifications: [{ id: 1001 }] }) } catch {}
-    const [h, m] = time.split(':').map((x) => parseInt(x, 10))
-    await LocalNotifications.schedule({
-      notifications: [{
-        id: 1001,
-        title: 'StudyHub',
-        body: 'Time to study! Keep your streak going. 🔥',
-        smallIcon: NOTIFICATION_ICON,
-        channelId: NOTIFICATION_CHANNEL,
-        sound: NOTIFICATION_SOUND,
-        schedule: { on: { hour: h, minute: m }, allowWhileIdle: true },
-      }],
-    })
+    // Each of the next two weeks gets its own notification with that day's
+    // lessons and grammar rule, so the text is useful without opening the app.
+    await schedulePlanReminders(time)
   }
 
   const toggleReminder = async () => {
@@ -129,11 +116,12 @@ export default function HomePage() {
           return
         }
         await ensureChannel()
+        const todayPlan = planNotification(0)
         await LocalNotifications.schedule({
           notifications: [{
             id: 2001,
-            title: 'StudyHub',
-            body: 'Test notification — reminders नीट चालत आहेत ✅',
+            title: todayPlan.title,
+            body: todayPlan.body,
             smallIcon: NOTIFICATION_ICON,
             channelId: NOTIFICATION_CHANNEL,
             sound: NOTIFICATION_SOUND,
@@ -149,7 +137,8 @@ export default function HomePage() {
     if (!('Notification' in window)) { alert('Notifications are not supported in this browser.'); return }
     const perm = await Notification.requestPermission()
     if (perm !== 'granted') { alert('Please allow notifications to enable reminders.'); return }
-    new Notification('StudyHub', { body: 'Test notification — reminders are working ✅', icon: '/favicon.svg' })
+    const todayPlan = planNotification(0)
+    new Notification(todayPlan.title, { body: todayPlan.body, icon: '/favicon.svg' })
   }
 
   // Reschedule native notification when the time changes or the reminder is on
@@ -242,7 +231,7 @@ export default function HomePage() {
             </div>
             <div>
               <div className="font-semibold text-gray-900 dark:text-white text-sm">Daily study reminder</div>
-              <div className="text-xs text-gray-600 dark:text-gray-400">Get a nudge to keep your streak alive.</div>
+              <div className="text-xs text-gray-600 dark:text-gray-400">Notification मध्ये आजची lessons आणि grammar rule दिसेल.</div>
             </div>
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
