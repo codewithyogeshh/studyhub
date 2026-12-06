@@ -60,6 +60,17 @@ jobs:
           splash.save('resources/splash.png')
           PY
           npx capacitor-assets generate
+      - name: Add notification icon (white bell for status bar)
+        run: |
+          mkdir -p android/app/src/main/res/drawable
+          python3 - <<'PY'
+          import base64, pathlib
+          raw = pathlib.Path('scripts/ic_stat_studyhub.png.b64').read_text().strip()
+          raw += '=' * (-len(raw) % 4)
+          out = pathlib.Path('android/app/src/main/res/drawable/ic_stat_studyhub.png')
+          out.write_bytes(base64.b64decode(raw))
+          print('notification icon bytes:', out.stat().st_size)
+          PY
       - run: npx cap sync android
       - uses: actions/setup-java@v4
         with:

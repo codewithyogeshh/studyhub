@@ -8,6 +8,8 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 
 type Reminder = { enabled: boolean; time: string; lastNotified: string }
 const REMINDER_KEY = 'studyhub_reminder'
+// White bell drawable that ships with the Android app (see the CI workflow).
+const NOTIFICATION_ICON = 'ic_stat_studyhub'
 const defaultReminder: Reminder = { enabled: false, time: '19:00', lastNotified: '' }
 const isNative = () => !!(window as any).Capacitor?.isNativePlatform?.()
 
@@ -64,6 +66,7 @@ export default function HomePage() {
         id: 1001,
         title: 'StudyHub',
         body: 'Time to study! Keep your streak going. 🔥',
+        smallIcon: NOTIFICATION_ICON,
         schedule: { on: { hour: h, minute: m }, allowWhileIdle: true },
       }],
     })
@@ -86,6 +89,37 @@ export default function HomePage() {
       }
     }
     setReminder(r => ({ ...r, enabled: !r.enabled }))
+  }
+
+  // Sends one notification 10 seconds from now, so the reminder can be tested
+  // without waiting for the scheduled time.
+  const sendTestNotification = async () => {
+    if (isNative()) {
+      try {
+        const perm = await LocalNotifications.requestPermissions()
+        if (perm.display !== 'granted') {
+          alert('Notifications allowed नाहीत. Settings → Apps → StudyHub → Notifications मध्ये Allow करा.')
+          return
+        }
+        await LocalNotifications.schedule({
+          notifications: [{
+            id: 2001,
+            title: 'StudyHub',
+            body: 'Test notification — reminders नीट चालत आहेत ✅',
+            smallIcon: NOTIFICATION_ICON,
+            schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true },
+          }],
+        })
+        alert('10 सेकंदात notification येईल. App मधून बाहेर पडून होम स्क्रीनवर थांबा.')
+      } catch (e) {
+        alert('Notification पाठवता आला नाही: ' + String(e))
+      }
+      return
+    }
+    if (!('Notification' in window)) { alert('Notifications are not supported in this browser.'); return }
+    const perm = await Notification.requestPermission()
+    if (perm !== 'granted') { alert('Please allow notifications to enable reminders.'); return }
+    new Notification('StudyHub', { body: 'Test notification — reminders are working ✅', icon: '/favicon.svg' })
   }
 
   // Reschedule native notification when time changes while enabled
@@ -178,10 +212,15 @@ export default function HomePage() {
               <div className="text-xs text-gray-600 dark:text-gray-400">Get a nudge to keep your streak alive.</div>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <input type="time" value={reminder.time} onChange={e => setReminder(r => ({ ...r, time: e.target.value }))} className="bg-white dark:bg-[#0d1220] border border-gray-200 dark:border-white/10 rounded-lg px-3 py-1.5 text-gray-900 dark:text-white text-sm" />
-            <button onClick={toggleReminder} className={`w-full sm:w-auto px-4 py-2.5 rounded-xl text-sm font-medium min-h-[44px] ${reminder.enabled ? 'bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/30' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}`}>
-              {reminder.enabled ? 'Disable' : 'Enable'}
+          <div className="flex flex-col gap-2 sm:items-end">
+            <div className="flex items-center gap-3">
+              <input type="time" value={reminder.time} onChange={e => setReminder(r => ({ ...r, time: e.target.value }))} className="bg-white dark:bg-[#0d1220] border border-gray-200 dark:border-white/10 rounded-lg px-3 py-1.5 text-gray-900 dark:text-white text-sm" />
+              <button onClick={toggleReminder} className={`w-full sm:w-auto px-4 py-2.5 rounded-xl text-sm font-medium min-h-[44px] ${reminder.enabled ? 'bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/30' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}`}>
+                {reminder.enabled ? 'Disable' : 'Enable'}
+              </button>
+            </div>
+            <button onClick={sendTestNotification} className="self-start sm:self-end text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline min-h-[36px]">
+              🔔 Test notification आता पाठवा
             </button>
           </div>
         </div>
