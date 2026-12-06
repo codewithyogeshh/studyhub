@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { FileText, Plus, Save, Trash2, X, Search, ArrowLeft } from 'lucide-react'
-import { getNotes, saveNote, deleteNote, newNoteId, type Note } from '../lib/notes'
+import { FileText, Plus, Save, Trash2, X, Search, ArrowLeft, Download } from 'lucide-react'
+import { getNotes, saveNote, deleteNote, newNoteId, buildNotesBackup, notesBackupFilename, type Note } from '../lib/notes'
 import { syncNow } from '../lib/sync'
 
 const when = (ts: number) => {
@@ -44,6 +44,22 @@ export default function NotesPage() {
     setNotes(deleteNote(draft.id))
     setDraft(null)
     syncNow().then(refresh).catch(() => {})
+  }
+
+  // Downloads every note as one text file the learner can keep as a backup.
+  const download = () => {
+    if (!notes.length) return
+    try {
+      const blob = new Blob([buildNotesBackup()], { type: 'text/plain;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = notesBackupFilename()
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 10000)
+    } catch {}
   }
 
   const filtered = query.trim()
@@ -101,9 +117,16 @@ export default function NotesPage() {
               Write down what you learn — {notes.length} note{notes.length === 1 ? '' : 's'} saved.
             </p>
           </div>
-          <button onClick={startNew} className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm min-h-[44px]">
-            <Plus className="h-4 w-4" /> New note
-          </button>
+          <div className="shrink-0 flex items-center gap-2">
+            {notes.length > 0 && (
+              <button onClick={download} className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 text-gray-700 dark:text-gray-300 text-sm min-h-[44px]">
+                <Download className="h-4 w-4" /> Backup
+              </button>
+            )}
+            <button onClick={startNew} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm min-h-[44px]">
+              <Plus className="h-4 w-4" /> New note
+            </button>
+          </div>
         </div>
 
         {justSaved && (
@@ -133,6 +156,11 @@ export default function NotesPage() {
           <div className="rounded-2xl border border-dashed border-gray-300 dark:border-white/15 p-10 text-center text-gray-500">
             <FileText className="h-10 w-10 mx-auto mb-3 opacity-40" />
             <p className="text-sm">{notes.length ? 'No note matches your search.' : 'No notes yet. Tap “New note” and write your first one.'}</p>
+            {notes.length > 0 && (
+              <button onClick={download} className="mt-4 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-300 text-sm min-h-[44px]">
+                <Download className="h-4 w-4" /> Download all notes
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-2">

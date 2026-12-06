@@ -52,6 +52,38 @@ export function saveNote(note: Note): Note[] {
   return getNotes()
 }
 
+const stamp = (ts: number) => {
+  if (!ts) return '-'
+  const d = new Date(ts)
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) +
+    ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+}
+
+// One readable text file with every note, so the learner can keep a copy or
+// move it somewhere safe.
+export function buildNotesBackup(): string {
+  const list = getNotes()
+  const head = [
+    'StudyHub notes - backup',
+    'Saved: ' + stamp(Date.now()),
+    'Notes: ' + list.length,
+    '',
+  ]
+  const body = list.map((n, i) => [
+    ''.padEnd(60, '='),
+    `${i + 1}. ${n.title || 'Untitled note'}`,
+    'Last edited: ' + stamp(n.updatedAt),
+    ''.padEnd(60, '-'),
+    n.text,
+    '',
+  ].join('\n'))
+  return head.concat(body).join('\n')
+}
+
+export function notesBackupFilename(): string {
+  return `studyhub-notes-${new Date().toISOString().slice(0, 10)}.txt`
+}
+
 export function deleteNote(id: string): Note[] {
   const p = getProgress()
   const at = p.notes.findIndex(n => n.id === id)
