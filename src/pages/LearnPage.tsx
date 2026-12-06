@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { allLanguages as languages } from '../data/languages-all'
 import { ChevronRight, BookOpen, Check } from 'lucide-react'
 import { getProgress, markLesson, unmarkLesson } from '../lib/progress'
@@ -7,7 +7,20 @@ import { getProgress, markLesson, unmarkLesson } from '../lib/progress'
 export default function LearnPage() {
   const { lang, topic } = useParams()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [done, setDone] = useState<string[]>(() => getProgress().lessons)
+
+  const language = languages.find(l => l.id === lang)
+  const currentTopic = language ? (language.topics.find(t => t.id === topic) || language.topics[0]) : undefined
+  // "?lesson=3" comes from the Today's Plan page: scroll to and highlight that lesson.
+  const focusRaw = Number(searchParams.get('lesson'))
+  const focusIndex = searchParams.get('lesson') !== null && Number.isInteger(focusRaw) && focusRaw >= 0 ? focusRaw : -1
+
+  useEffect(() => {
+    if (focusIndex < 0 || !currentTopic) return
+    const el = document.getElementById(`lesson-${focusIndex}`)
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [focusIndex, currentTopic?.id])
 
   const isDone = (id: string) => done.includes(id)
   const toggleLesson = (id: string) => {
@@ -15,8 +28,6 @@ export default function LearnPage() {
     else markLesson(id)
     setDone(getProgress().lessons)
   }
-
-  const language = languages.find(l => l.id === lang)
 
   if (!lang) {
     return (
@@ -48,11 +59,10 @@ export default function LearnPage() {
     )
   }
 
-  if (!language) {
+  if (!language || !currentTopic) {
     return <div className="p-4 md:p-8 text-gray-600 dark:text-gray-400">Language not found. <Link to="/learn" className="text-indigo-600 dark:text-indigo-400">Back</Link></div>
   }
 
-  const currentTopic = language.topics.find(t => t.id === topic) || language.topics[0]
   const lessonId = (i: number) => `${language.id}/${currentTopic.id}/${i}`
   const topicDone = currentTopic.lessons.filter((_, i) => isDone(lessonId(i))).length
 
@@ -101,9 +111,14 @@ export default function LearnPage() {
               const id = lessonId(i)
               const finished = isDone(id)
               return (
-                <div key={i} className={`rounded-2xl border p-6 ${finished ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5'}`}>
+                <div key={i} id={`lesson-${i}`} className={`rounded-2xl border p-6 ${finished ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5'} ${i === focusIndex ? 'ring-2 ring-indigo-500 shadow-lg shadow-indigo-500/10' : ''}`}>
                   <div className="flex items-start justify-between gap-3 mb-2">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{lesson.title}</h3>
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                      {lesson.title}
+                      {i === focusIndex && (
+                        <span className="ml-2 align-middle text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-normal">Today's plan</span>
+                      )}
+                    </h3>
                     <button
                       onClick={() => toggleLesson(id)}
                       className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition ${finished ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40' : 'border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}

@@ -28,7 +28,7 @@ function resolveLesson(l: PlanLesson): ResolvedLesson | null {
     langName: lang.name,
     emoji: lang.emoji,
     topicTitle: topic.title,
-    link: `/learn/${lang.id}/${topic.id}`,
+    link: `/learn/${lang.id}/${topic.id}?lesson=${index}`,
   }
 }
 
@@ -136,7 +136,7 @@ export default function PlanPage() {
                     <div className="text-sm text-gray-900 dark:text-white">{g.item!.title}</div>
                     <div className="text-xs text-gray-500">{g.item!.group}</div>
                   </div>
-                  <Link to="/english" className="shrink-0 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-300"><ChevronRight className="h-4 w-4" /></Link>
+                  <Link to={`/english?tab=grammar&lesson=${g.id}`} className="shrink-0 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-300"><ChevronRight className="h-4 w-4" /></Link>
                 </div>
               )
             })}
