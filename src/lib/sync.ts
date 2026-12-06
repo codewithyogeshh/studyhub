@@ -97,6 +97,15 @@ export async function syncProgressAuth(): Promise<void> {
   try { await pullProgressAuth() } catch {}
 }
 
+// Notes are stored inside the same progress data, so they travel with exactly
+// the same sync as lessons and DSA. This runs after a note is saved or deleted,
+// and when the Notes page opens; it stays quiet because it is background work.
+export async function syncNow(): Promise<void> {
+  const code = getSyncCode()
+  if (code) { try { await syncProgressCode(code) } catch {} }
+  try { await syncProgressAuth() } catch {}
+}
+
 export async function syncProgressCode(code: string = getSyncCode()): Promise<void> {
   if (!code) return
   const pending = getPending(pendingCodeKey(code))

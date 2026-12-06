@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FileText, Plus, Save, Trash2, X, Search, ArrowLeft } from 'lucide-react'
 import { getNotes, saveNote, deleteNote, newNoteId, type Note } from '../lib/notes'
+import { syncNow } from '../lib/sync'
 
 const when = (ts: number) => {
   if (!ts) return ''
@@ -15,6 +16,13 @@ export default function NotesPage() {
   const [query, setQuery] = useState('')
   const [justSaved, setJustSaved] = useState(false)
 
+  // Notes sync through the same cloud data as progress, so opening this page
+  // brings in anything written on another device.
+  const refresh = () => { setNotes(getNotes()) }
+  useEffect(() => {
+    syncNow().then(refresh).catch(() => {})
+  }, [])
+
   const startNew = () => {
     setDraft({ id: newNoteId(), title: '', text: '', updatedAt: 0 })
     setJustSaved(false)
@@ -28,12 +36,14 @@ export default function NotesPage() {
     setDraft(null)
     setJustSaved(true)
     setTimeout(() => setJustSaved(false), 2500)
+    syncNow().then(refresh).catch(() => {})
   }
 
   const remove = () => {
     if (!draft) return
     setNotes(deleteNote(draft.id))
     setDraft(null)
+    syncNow().then(refresh).catch(() => {})
   }
 
   const filtered = query.trim()
@@ -73,7 +83,7 @@ export default function NotesPage() {
             rows={16}
             className="w-full bg-white dark:bg-[#0d1220] border border-gray-200 dark:border-white/10 rounded-xl px-4 py-3 text-gray-900 dark:text-white text-sm leading-relaxed resize-y"
           />
-          <p className="text-xs text-gray-500 mt-2">Notes are saved on this device only.</p>
+          <p className="text-xs text-gray-500 mt-2">Notes save on this device and sync to your account (or sync code), so a new phone gets them back.</p>
         </div>
       </div>
     )
