@@ -5,6 +5,9 @@ import { getProgress, recordVisit, type Progress } from '../lib/progress'
 import { getSyncCode, setSyncCode, pushProgress, pullProgress, pushProgressAuth, syncProgressAuth, syncProgressCode } from '../lib/sync'
 import { useFreebuffUser, SignInWithFreebuff, SignOutButton } from '@freebuff/auth/react'
 import { LocalNotifications } from '@capacitor/local-notifications'
+import { allLanguages, totalLessonCount } from '../data/languages-all'
+import { aptitudeQuestions } from '../data/aptitude'
+import { dsaProblems } from '../data/dsa'
 
 type Reminder = { enabled: boolean; time: string; lastNotified: string }
 const REMINDER_KEY = 'studyhub_reminder'
@@ -156,7 +159,9 @@ export default function HomePage() {
     }
   }, [reminder.enabled, reminder.time])
 
-  const totalLessons = 6 * 5
+  const totalLessons = totalLessonCount
+  const languageCount = allLanguages.length
+  const questionCount = aptitudeQuestions.length + dsaProblems.length
   const lessonPct = Math.min(100, Math.round((progress.lessons.length / totalLessons) * 100))
   const aptPct = progress.aptitudeAnswered ? Math.round((progress.aptitudeCorrect / progress.aptitudeAnswered) * 100) : 0
 
@@ -169,6 +174,7 @@ export default function HomePage() {
           </div>
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-3">Learn anything, the simple way</h1>
           <p className="text-gray-600 dark:text-gray-400 text-lg max-w-2xl">Programming from scratch, aptitude & DSA practice, and English through listening and conversation. Pick where you want to start.</p>
+          <div className="mt-3 text-sm text-gray-500">{languageCount} languages · {totalLessons} lessons · {questionCount} practice questions</div>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 p-4">
