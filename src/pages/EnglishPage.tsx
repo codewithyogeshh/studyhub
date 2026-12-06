@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from 'react'
 type SpeechRec = any
 import { listeningPassages, englishTopics } from '../data/english'
 import { grammarGroups } from '../data/grammar'
-import { recordEnglishMessage } from '../lib/progress'
+import { recordEnglishMessage, getProgress, markGrammar, unmarkGrammar } from '../lib/progress'
 import { Play, Pause, Send, Volume2, Mic, MessageCircle, Headphones, Settings, Key, Loader2, Check, Trash2, BookOpen } from 'lucide-react'
 
 type Msg = { role: 'assistant' | 'user'; text: string }
@@ -66,6 +66,14 @@ export default function EnglishPage() {
   const [tab, setTab] = useState<'listen' | 'grammar' | 'chat'>('listen')
   const [passage, setPassage] = useState(listeningPassages[0])
   const [grammarGroupId, setGrammarGroupId] = useState(grammarGroups[0].id)
+  const [grammarDone, setGrammarDone] = useState<string[]>(() => getProgress().grammarDone)
+
+  const toggleGrammar = (id: string) => {
+    if (grammarDone.includes(id)) unmarkGrammar(id)
+    else markGrammar(id)
+    setGrammarDone(getProgress().grammarDone)
+  }
+  const allGrammar = grammarGroups.flatMap(g => g.lessons)
   const [playing, setPlaying] = useState(false)
   const [answers, setAnswers] = useState<Record<number, number>>({})
   const [showResults, setShowResults] = useState(false)
@@ -288,6 +296,10 @@ export default function EnglishPage() {
 
         {tab === 'grammar' && (
           <div className="space-y-5">
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-gray-600 dark:text-gray-400">Short rules with correct examples, common mistakes and a tip. Tap “Mark read” when you finish one.</p>
+              <span className="text-xs text-gray-500 shrink-0 ml-3">{allGrammar.filter(l => grammarDone.includes(l.id)).length}/{allGrammar.length} read</span>
+            </div>
             <div className="flex gap-2 flex-wrap">
               {grammarGroups.map(g => (
                 <button
@@ -301,8 +313,16 @@ export default function EnglishPage() {
             </div>
             <div className="space-y-4">
               {grammarGroups.find(g => g.id === grammarGroupId)!.lessons.map(l => (
-                <div key={l.id} className="rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 p-5">
-                  <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">{l.title}</h3>
+                <div key={l.id} className={`rounded-2xl border p-5 ${grammarDone.includes(l.id) ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5'}`}>
+                  <div className="flex items-start justify-between gap-3 mb-1.5">
+                    <h3 className="text-base font-semibold text-gray-900 dark:text-white">{l.title}</h3>
+                    <button
+                      onClick={() => toggleGrammar(l.id)}
+                      className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition ${grammarDone.includes(l.id) ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40' : 'border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+                    >
+                      <Check className="h-3.5 w-3.5" /> {grammarDone.includes(l.id) ? 'Read' : 'Mark read'}
+                    </button>
+                  </div>
                   <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{l.summary}</p>
                   <ul className="mt-3 space-y-1">
                     {l.examples.map((e, i) => (
