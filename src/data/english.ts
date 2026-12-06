@@ -1,4 +1,5 @@
 import { extraListeningPassages, extraEnglishTopics } from './english-extra'
+import { extraListeningPassages2, extraEnglishTopics2 } from './english-extra2'
 
 export type ListeningPassage = {
   id: string
@@ -56,7 +57,7 @@ const baseListeningPassages: ListeningPassage[] = [
   },
 ]
 
-export const listeningPassages: ListeningPassage[] = [...baseListeningPassages, ...extraListeningPassages]
+export const listeningPassages: ListeningPassage[] = [...baseListeningPassages, ...extraListeningPassages, ...extraListeningPassages2]
 
 export const englishChatPrompts = [
   { role: 'assistant', text: 'Hi! I am your English practice buddy. Let us talk in simple English. Tell me about your day.' },
@@ -70,4 +71,4 @@ const baseEnglishTopics = [
   { id: 'travel', title: 'Travel', examples: ['Where is the station?', 'One ticket please.', 'Is this seat free?', 'How far is it?'] },
 ]
 
-export const englishTopics = [...baseEnglishTopics, ...extraEnglishTopics]
+export const englishTopics = [...baseEnglishTopics, ...extraEnglishTopics, ...extraEnglishTopics2]
