@@ -1,5 +1,7 @@
 // Short, beginner-friendly grammar rules. Each lesson is one screen: the rule,
 // correct examples, the mistakes people usually make, and a small tip.
+import { extraGrammarGroups } from './grammar-extra'
+
 export type GrammarLesson = {
   id: string
   title: string
@@ -16,7 +18,7 @@ export type GrammarGroup = {
   lessons: GrammarLesson[]
 }
 
-export const grammarGroups: GrammarGroup[] = [
+const baseGrammarGroups: GrammarGroup[] = [
   {
     id: 'articles',
     title: 'Articles (a / an / the)',
@@ -191,9 +193,9 @@ export const grammarGroups: GrammarGroup[] = [
         id: 'g-possessives',
         title: 'Possessives',
         summary: 'Use my/your/his/her/our/their before a noun, and mine/yours/hers/ours/theirs alone. Add \'s to show ownership.',
-        examples: ['This is my phone.', 'That book is hers.', 'Ravi\'s car is new.', 'The students\' books are here.'],
-        mistakes: ['This is mine phone.', 'That book is her.', 'Ravi car is new.'],
-        tip: 'Two owners of the same thing: Ravi and Asha\'s shop. Separate things: Ravi\'s and Asha\'s shops.',
+        examples: ["This is my phone.", 'That book is hers.', "Ravi's car is new.", "The students' books are here."],
+        mistakes: ['This is mine phone.', "That book is her.", 'Ravi car is new.'],
+        tip: "Two owners of the same thing: Ravi and Asha's shop. Separate things: Ravi's and Asha's shops.",
       },
       {
         id: 'g-demonstratives',
@@ -299,3 +301,6 @@ export const grammarGroups: GrammarGroup[] = [
     ],
   },
 ]
+
+// Starter rules first, then the second batch.
+export const grammarGroups: GrammarGroup[] = [...baseGrammarGroups, ...extraGrammarGroups]
