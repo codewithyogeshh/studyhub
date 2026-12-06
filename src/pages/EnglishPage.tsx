@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 type SpeechRec = any
 import { listeningPassages, englishTopics } from '../data/english'
@@ -63,10 +64,22 @@ function speak(text: string) {
 }
 
 export default function EnglishPage() {
-  const [tab, setTab] = useState<'listen' | 'grammar' | 'chat'>('listen')
+  const [searchParams] = useSearchParams()
+  // "?tab=grammar&lesson=g-the" comes from the Today's Plan page.
+  const focusGrammar = searchParams.get('lesson')
+  const startsInGrammar = searchParams.get('tab') === 'grammar'
+  const [tab, setTab] = useState<'listen' | 'grammar' | 'chat'>(startsInGrammar ? 'grammar' : 'listen')
   const [passage, setPassage] = useState(listeningPassages[0])
-  const [grammarGroupId, setGrammarGroupId] = useState(grammarGroups[0].id)
+  const [grammarGroupId, setGrammarGroupId] = useState(
+    () => grammarGroups.find(g => g.lessons.some(l => l.id === focusGrammar))?.id ?? grammarGroups[0].id
+  )
   const [grammarDone, setGrammarDone] = useState<string[]>(() => getProgress().grammarDone)
+
+  useEffect(() => {
+    if (!startsInGrammar || !focusGrammar) return
+    const el = document.getElementById(`grammar-${focusGrammar}`)
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [startsInGrammar, focusGrammar])
 
   const toggleGrammar = (id: string) => {
     if (grammarDone.includes(id)) unmarkGrammar(id)
@@ -313,9 +326,14 @@ export default function EnglishPage() {
             </div>
             <div className="space-y-4">
               {grammarGroups.find(g => g.id === grammarGroupId)!.lessons.map(l => (
-                <div key={l.id} className={`rounded-2xl border p-5 ${grammarDone.includes(l.id) ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5'}`}>
+                <div key={l.id} id={`grammar-${l.id}`} className={`rounded-2xl border p-5 ${grammarDone.includes(l.id) ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5'} ${l.id === focusGrammar ? 'ring-2 ring-indigo-500 shadow-lg shadow-indigo-500/10' : ''}`}>
                   <div className="flex items-start justify-between gap-3 mb-1.5">
-                    <h3 className="text-base font-semibold text-gray-900 dark:text-white">{l.title}</h3>
+                    <h3 className="text-base font-semibold text-gray-900 dark:text-white">
+                      {l.title}
+                      {l.id === focusGrammar && (
+                        <span className="ml-2 align-middle text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-normal">Today's plan</span>
+                      )}
+                    </h3>
                     <button
                       onClick={() => toggleGrammar(l.id)}
                       className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition ${grammarDone.includes(l.id) ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40' : 'border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
