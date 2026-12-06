@@ -20,15 +20,18 @@ async function findLatestRelease(): Promise<LatestRelease | null> {
   if (!res.ok) return null
   const releases = await res.json()
   if (!Array.isArray(releases)) return null
+  let best: LatestRelease | null = null
   for (const release of releases) {
     if (!release || release.draft) continue
     const match = /^debug-(\d+)$/.exec(String(release.tag_name ?? ''))
     if (!match) continue
     const asset = (release.assets ?? []).find((a: any) => a?.name === APK_ASSET)
     if (!asset?.browser_download_url) continue
-    return { build: Number(match[1]), url: String(asset.browser_download_url) }
+    const build = Number(match[1])
+    // Highest build wins, whatever order GitHub returns the releases in.
+    if (!best || build > best.build) best = { build, url: String(asset.browser_download_url) }
   }
-  return null
+  return best
 }
 
 export default function UpdatePrompt() {

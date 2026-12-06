@@ -10,6 +10,9 @@ type Reminder = { enabled: boolean; time: string; lastNotified: string }
 const REMINDER_KEY = 'studyhub_reminder'
 // White bell drawable that ships with the Android app (see the CI workflow).
 const NOTIFICATION_ICON = 'ic_stat_studyhub'
+// Android 8+ takes sound and vibration from the notification channel.
+const NOTIFICATION_CHANNEL = 'studyhub-reminders'
+const NOTIFICATION_SOUND = 'studyhub_reminder.wav'
 const defaultReminder: Reminder = { enabled: false, time: '19:00', lastNotified: '' }
 const isNative = () => !!(window as any).Capacitor?.isNativePlatform?.()
 
@@ -58,7 +61,26 @@ export default function HomePage() {
   }, [user])
   useEffect(() => { localStorage.setItem(REMINDER_KEY, JSON.stringify(reminder)) }, [reminder])
 
+  // High-importance channel with our own sound and vibration. Creating it again
+  // is harmless: Android keeps the settings of a channel that already exists.
+  const ensureChannel = async () => {
+    try {
+      await LocalNotifications.createChannel({
+        id: NOTIFICATION_CHANNEL,
+        name: 'StudyHub reminders',
+        description: 'Daily study reminder with sound and vibration',
+        importance: 5,
+        visibility: 1,
+        sound: NOTIFICATION_SOUND,
+        vibration: true,
+        lights: true,
+        lightColor: '#6366F1',
+      })
+    } catch {}
+  }
+
   const scheduleNative = async (time: string) => {
+    await ensureChannel()
     try { await LocalNotifications.cancel({ notifications: [{ id: 1001 }] }) } catch {}
     const [h, m] = time.split(':').map((x) => parseInt(x, 10))
     await LocalNotifications.schedule({
@@ -67,6 +89,8 @@ export default function HomePage() {
         title: 'StudyHub',
         body: 'Time to study! Keep your streak going. 🔥',
         smallIcon: NOTIFICATION_ICON,
+        channelId: NOTIFICATION_CHANNEL,
+        sound: NOTIFICATION_SOUND,
         schedule: { on: { hour: h, minute: m }, allowWhileIdle: true },
       }],
     })
@@ -101,12 +125,15 @@ export default function HomePage() {
           alert('Notifications allowed नाहीत. Settings → Apps → StudyHub → Notifications मध्ये Allow करा.')
           return
         }
+        await ensureChannel()
         await LocalNotifications.schedule({
           notifications: [{
             id: 2001,
             title: 'StudyHub',
             body: 'Test notification — reminders नीट चालत आहेत ✅',
             smallIcon: NOTIFICATION_ICON,
+            channelId: NOTIFICATION_CHANNEL,
+            sound: NOTIFICATION_SOUND,
             schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true },
           }],
         })
@@ -122,12 +149,12 @@ export default function HomePage() {
     new Notification('StudyHub', { body: 'Test notification — reminders are working ✅', icon: '/favicon.svg' })
   }
 
-  // Reschedule native notification when time changes while enabled
+  // Reschedule native notification when the time changes or the reminder is on
   useEffect(() => {
     if (reminder.enabled && isNative()) {
       scheduleNative(reminder.time).catch(() => {})
     }
-  }, [reminder.time])
+  }, [reminder.enabled, reminder.time])
 
   const totalLessons = 6 * 5
   const lessonPct = Math.min(100, Math.round((progress.lessons.length / totalLessons) * 100))
