@@ -40,9 +40,9 @@ export function planNotification(offset = 0): { title: string; body: string } {
  * that day's lessons and grammar rule. Call it whenever the app opens so the
  * two-week window keeps rolling forward.
  */
-export async function schedulePlanReminders(time: string) {
+export async function schedulePlanReminders(time: string): Promise<number> {
   const [h, m] = time.split(':').map(x => parseInt(x, 10))
-  if (!Number.isFinite(h) || !Number.isFinite(m)) return
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return 0
   const ids = Array.from({ length: REMINDER_DAYS }, (_, i) => ({ id: ID_BASE + i }))
   try { await LocalNotifications.cancel({ notifications: ids }) } catch {}
 
@@ -66,4 +66,5 @@ export async function schedulePlanReminders(time: string) {
   if (notifications.length) {
     try { await LocalNotifications.schedule({ notifications }) } catch {}
   }
+  return notifications.length
 }
