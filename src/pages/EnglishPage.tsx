@@ -2,8 +2,9 @@ import { useState, useRef, useEffect } from 'react'
 
 type SpeechRec = any
 import { listeningPassages, englishTopics } from '../data/english'
+import { grammarGroups } from '../data/grammar'
 import { recordEnglishMessage } from '../lib/progress'
-import { Play, Pause, Send, Volume2, Mic, MessageCircle, Headphones, Settings, Key, Loader2, Check, Trash2 } from 'lucide-react'
+import { Play, Pause, Send, Volume2, Mic, MessageCircle, Headphones, Settings, Key, Loader2, Check, Trash2, BookOpen } from 'lucide-react'
 
 type Msg = { role: 'assistant' | 'user'; text: string }
 
@@ -62,8 +63,9 @@ function speak(text: string) {
 }
 
 export default function EnglishPage() {
-  const [tab, setTab] = useState<'listen' | 'chat'>('listen')
+  const [tab, setTab] = useState<'listen' | 'grammar' | 'chat'>('listen')
   const [passage, setPassage] = useState(listeningPassages[0])
+  const [grammarGroupId, setGrammarGroupId] = useState(grammarGroups[0].id)
   const [playing, setPlaying] = useState(false)
   const [answers, setAnswers] = useState<Record<number, number>>({})
   const [showResults, setShowResults] = useState(false)
@@ -194,11 +196,14 @@ export default function EnglishPage() {
     <div className="p-4 md:p-8">
       <div className="max-w-4xl mx-auto">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">English Learning</h1>
-        <p className="text-gray-600 dark:text-gray-400 mb-6">Listen to English and chat with AI in simple words.</p>
+        <p className="text-gray-600 dark:text-gray-400 mb-6">Listen, learn the grammar rules, and chat with AI in simple words.</p>
 
-        <div className="flex gap-2 mb-6">
+        <div className="flex gap-2 mb-6 flex-wrap">
           <button onClick={() => setTab('listen')} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm ${tab === 'listen' ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-400'}`}>
             <Headphones className="h-4 w-4" /> Listening Practice
+          </button>
+          <button onClick={() => setTab('grammar')} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm ${tab === 'grammar' ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-400'}`}>
+            <BookOpen className="h-4 w-4" /> Grammar Rules
           </button>
           <button onClick={() => setTab('chat')} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm ${tab === 'chat' ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-400'}`}>
             <MessageCircle className="h-4 w-4" /> Talk with AI
@@ -277,6 +282,51 @@ export default function EnglishPage() {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'grammar' && (
+          <div className="space-y-5">
+            <div className="flex gap-2 flex-wrap">
+              {grammarGroups.map(g => (
+                <button
+                  key={g.id}
+                  onClick={() => setGrammarGroupId(g.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs ${grammarGroupId === g.id ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+                >
+                  {g.emoji} {g.title}
+                </button>
+              ))}
+            </div>
+            <div className="space-y-4">
+              {grammarGroups.find(g => g.id === grammarGroupId)!.lessons.map(l => (
+                <div key={l.id} className="rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 p-5">
+                  <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">{l.title}</h3>
+                  <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{l.summary}</p>
+                  <ul className="mt-3 space-y-1">
+                    {l.examples.map((e, i) => (
+                      <li key={i} className="text-sm text-gray-700 dark:text-gray-300 flex items-start gap-2">
+                        <span className="text-emerald-500 mt-0.5">✓</span> {e}
+                      </li>
+                    ))}
+                  </ul>
+                  {l.mistakes && (
+                    <ul className="mt-2 space-y-1">
+                      {l.mistakes.map((m, i) => (
+                        <li key={i} className="text-sm text-red-600 dark:text-red-300 flex items-start gap-2">
+                          <span className="mt-0.5">✗</span> {m}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {l.tip && (
+                    <div className="mt-3 text-sm text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
+                      Tip: {l.tip}
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         )}
