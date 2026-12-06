@@ -1,5 +1,8 @@
 // A 30-day plan. Each calendar day shows the next day of the plan, so the app
 // always answers "what should I study today?".
+import { allLanguages } from './languages-all'
+import { grammarGroups } from './grammar'
+
 export type PlanLesson = { lang: string; topic: string; title: string }
 
 export type DayPlan = {
@@ -14,7 +17,10 @@ export type DayPlan = {
   trick?: string
 }
 
-export const studyPlan: DayPlan[] = [
+// Hand-written skeleton of the plan: two lessons and two grammar rules a day.
+// Below it, every day is topped up to LESSONS_PER_DAY and GRAMMAR_PER_DAY so
+// one day carries plenty to study.
+const basePlan: DayPlan[] = [
   {
     day: 1, title: 'Start with Python + articles', minutes: 35,
     reason: 'Variables are the foundation of every program, and articles are the first thing people get wrong in English.',
@@ -286,6 +292,58 @@ export const studyPlan: DayPlan[] = [
     grammar: ['g-modals', 'g-reported-speech'], aptitude: 'All', passage: 'l19', trick: 't-past-papers',
   },
 ]
+
+// ---- A bigger day: fill each day up with more lessons and grammar rules ----
+
+// 3 lessons and 3 grammar rules per day (plus aptitude, listening and a trick).
+const LESSONS_PER_DAY = 3
+const GRAMMAR_PER_DAY = 3
+// More material needs more time, so every day gets extra minutes.
+const EXTRA_MINUTES = 15
+
+const lessonKey = (l: PlanLesson) => `${l.lang}|${l.topic}|${l.title}`
+
+// Every lesson in the course, grouped by language and in course order, so the
+// extra lesson of a day continues the same language the day is about.
+const lessonsByLanguage = new Map<string, PlanLesson[]>(
+  allLanguages.map(lang => [
+    lang.id,
+    lang.topics.flatMap(t => t.lessons.map(x => ({ lang: lang.id, topic: t.id, title: x.title }))),
+  ]),
+)
+
+const allGrammarIds = grammarGroups.flatMap(g => g.lessons.map(l => l.id))
+
+// Lessons the written plan already teaches, so the extras are always new ones.
+const usedLessons = new Set(basePlan.flatMap(d => d.lessons.map(lessonKey)))
+const lessonCursor = new Map<string, number>()
+let grammarCursor = 0
+
+export const studyPlan: DayPlan[] = basePlan.map(day => {
+  const lessons = [...day.lessons]
+  const langId = day.lessons[day.lessons.length - 1]?.lang ?? ''
+  const pool = lessonsByLanguage.get(langId) ?? []
+  let at = lessonCursor.get(langId) ?? 0
+  while (lessons.length < LESSONS_PER_DAY && at < pool.length) {
+    const ref = pool[at++]
+    const key = lessonKey(ref)
+    if (usedLessons.has(key)) continue
+    usedLessons.add(key)
+    lessons.push(ref)
+  }
+  lessonCursor.set(langId, at)
+
+  const grammar = [...day.grammar]
+  let tries = 0
+  while (grammar.length < GRAMMAR_PER_DAY && allGrammarIds.length && tries < allGrammarIds.length) {
+    const id = allGrammarIds[grammarCursor++ % allGrammarIds.length]
+    tries++
+    if (grammar.includes(id)) continue
+    grammar.push(id)
+  }
+
+  return { ...day, lessons, grammar, minutes: day.minutes + EXTRA_MINUTES }
+})
 
 const DAY_MS = 86400000
 // Day 1 of the plan falls on this date; after 30 days the plan repeats.
